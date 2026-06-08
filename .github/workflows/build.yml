@@ -1,0 +1,52 @@
+name: Build Android APK
+
+on: 
+  # Автоматически запускать сборку при каждом сохранении (push) в ветку main
+  push:
+    branches: [ main ]
+  # Также добавим кнопку для ручного запуска на всякий случай
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+      # Шаг 1: Загрузить ваш код из репозитория в виртуальную машину GitHub
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Шаг 2: Установить Python
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # Шаг 3: Установить необходимые для сборки системные пакеты
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+
+      # Шаг 4: Установить Python библиотеки Buildozer и Cython
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install buildozer cython
+
+      # Шаг 5: Запустить сборщик Buildozer. Это и есть главная команда!
+      - name: Build APK with Buildozer
+        uses: ArtemSBulgakov/buildozer-action@v1
+        id: buildozer
+        with:
+          # Указываем, что нужно собрать отладочную (debug) версию APK
+          command: buildozer android debug
+          # Указываем версию Buildozer (стабильная)
+          buildozer_version: stable
+
+      # Шаг 6: Сохранить готовый APK-файл как "артефакт" сборки
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MusicCard
+          path: ${{ steps.buildozer.outputs.filename }}
